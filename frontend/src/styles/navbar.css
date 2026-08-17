@@ -24,12 +24,6 @@
   text-shadow: 0 2px 16px rgba(20, 184, 166, 0.25);
 }
 
-.navbar-brand a::after {
-  content: '.';
-  color: #14b8a6;
-  font-size: 36px;
-}
-
 .navbar-links {
   display: flex;
   align-items: center;
@@ -83,8 +77,33 @@
 
 @media (max-width: 768px) {
   .navbar {
-    padding: 15px 20px;
-    flex-direction: column;
-    gap: 15px;
+    padding: 8px 8px;
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .navbar-brand a {
+    font-size: 18px;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .navbar-brand img {
+    height: 28px !important;
+    width: 28px !important;
+  }
+
+  .navbar-links {
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .navbar-links a {
+    font-size: 12px;
+  }
+
+  .btn-logout {
+    padding: 5px 9px;
+    font-size: 11px;
   }
 }

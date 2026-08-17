@@ -1,7 +1,7 @@
 {
   "name": "welthofharma",
   "version": "1.0.0",
-  "author": "Shivansh Vasu",
+  "author": "Raghuveer Dubey",
   "description": "Modern wellness commerce platform",
   "scripts": {
     "install-all": "npm install && cd backend && npm install && cd ../frontend && npm install",

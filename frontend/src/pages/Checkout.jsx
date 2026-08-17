@@ -9,6 +9,8 @@ const Checkout = () => {
   const cartItems = useSelector((state) => state.cart.cartItems);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const [message, setMessage] = useState('');
+  const [messageType, setMessageType] = useState('error');
 
   const [address, setAddress] = useState({
     fullName: '', street: '', city: '', postalCode: '', country: ''
@@ -31,7 +33,9 @@ const Checkout = () => {
         if (fallback) {
           return bypassPayment();
         } else {
-          return alert("Payment failed to initialize");
+          setMessageType('error');
+          setMessage('Payment failed to initialize.');
+          return;
         }
       }
 
@@ -67,10 +71,12 @@ const Checkout = () => {
               dispatch(clearCart());
               navigate('/ordersuccess');
             } else {
-              alert('Order saving failed');
+              setMessageType('error');
+              setMessage('Order saving failed.');
             }
           } else {
-            alert('Payment verification failed');
+            setMessageType('error');
+            setMessage('Payment verification failed.');
           }
         },
         prefill: {
@@ -107,13 +113,17 @@ const Checkout = () => {
     if (saveOrderRes.ok) {
       dispatch(clearCart());
       navigate('/ordersuccess');
+    } else {
+      setMessageType('error');
+      setMessage('Order saving failed.');
     }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!user) {
-      alert("Please login first");
+      setMessageType('error');
+      setMessage('Please login first.');
       navigate('/login');
       return;
     }
@@ -123,6 +133,7 @@ const Checkout = () => {
   return (
     <div className="checkout-container">
       <h2>Secure Checkout</h2>
+      {message && <div className={`form-message ${messageType}`} style={{ marginBottom: '18px', maxWidth: '600px' }}>{message}</div>}
       <div className="checkout-content">
         <form onSubmit={handleSubmit} className="shipping-form">
           <h3>Delivery Details</h3>

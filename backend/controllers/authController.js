@@ -7,6 +7,8 @@ const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' });
 };
 
+const generateOtp = () => Math.floor(100000 + Math.random() * 900000).toString();
+
 const registerUser = async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -16,32 +18,41 @@ const registerUser = async (req, res) => {
 
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
+    const otp = generateOtp();
+    const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
-    const user = await User.create({ name, email, password: hashedPassword });
+    const user = await User.create({
+      name,
+      email,
+      password: hashedPassword,
+      isVerified: false,
+      otpCode: otp,
+      otpExpiresAt
+    });
     if (user) {
-      
-      // Generate a mock OTP
-      const otp = Math.floor(100000 + Math.random() * 900000);
-      
-      // Send Welcome / OTP Email
       const message = `
         <h2>Welcome to WelthoFharma, ${name}!</h2>
         <p>Thank you for registering on our platform.</p>
-        <p>Your one-time verification/discount OTP is: <strong>${otp}</strong></p>
+        <p>Your verification OTP is: <strong>${otp}</strong></p>
+        <p>This code expires in 10 minutes.</p>
       `;
 
-      await sendEmail({
-        email: user.email,
-        subject: 'Welcome to WelthoFharma - Your OTP',
-        message
-      });
+      try {
+        await sendEmail({
+          email: user.email,
+          subject: 'Welcome to WelthoFharma - Verify Your Email',
+          message
+        });
+      } catch (emailError) {
+        await User.findByIdAndDelete(user._id);
+        return res.status(500).json({
+          message: 'Account created but OTP email could not be sent. Please try registering again.'
+        });
+      }
 
       res.status(201).json({
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        token: generateToken(user._id)
+        message: 'Registration successful. Please verify your email with the OTP we sent.',
+        email: user.email
       });
     } else {
       res.status(400).json({ message: 'Invalid user data' });
@@ -57,6 +68,13 @@ const loginUser = async (req, res) => {
     const user = await User.findOne({ email });
 
     if (user && (await bcrypt.compare(password, user.password))) {
+      if (user.isVerified === false) {
+        return res.status(403).json({
+          message: 'Please verify your email before logging in.',
+          email: user.email
+        });
+      }
+
       res.json({
         _id: user._id,
         name: user.name,
@@ -72,6 +90,99 @@ const loginUser = async (req, res) => {
   }
 };
 
+const verifyOtp = async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+
+    if (!email || !otp) {
+      return res.status(400).json({ message: 'Email and OTP are required.' });
+    }
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    if (user.isVerified) {
+      return res.status(400).json({
+        message: 'This account is already verified.',
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        token: generateToken(user._id)
+      });
+    }
+
+    if (!user.otpCode || !user.otpExpiresAt) {
+      return res.status(400).json({ message: 'OTP has expired. Please resend a new code.' });
+    }
+
+    if (new Date() > new Date(user.otpExpiresAt)) {
+      return res.status(400).json({ message: 'OTP has expired. Please resend a new code.' });
+    }
+
+    if (user.otpCode !== String(otp).trim()) {
+      return res.status(400).json({ message: 'Invalid OTP. Please try again.' });
+    }
+
+    user.isVerified = true;
+    user.otpCode = undefined;
+    user.otpExpiresAt = undefined;
+    await user.save();
+
+    res.json({
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      token: generateToken(user._id)
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const resendOtp = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({ message: 'Email is required.' });
+    }
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    if (user.isVerified) {
+      return res.status(400).json({ message: 'This account is already verified.' });
+    }
+
+    const otp = generateOtp();
+    user.otpCode = otp;
+    user.otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    await user.save();
+
+    const message = `
+      <h2>Verify Your WelthoFharma Account</h2>
+      <p>Your new verification OTP is: <strong>${otp}</strong></p>
+      <p>This code expires in 10 minutes.</p>
+    `;
+
+    await sendEmail({
+      email: user.email,
+      subject: 'WelthoFharma - New Verification OTP',
+      message
+    });
+
+    res.json({ message: 'A new OTP has been sent to your email.' });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 const getUsers = async (req, res) => {
   try {
     const users = await User.find({}).select('-password');
@@ -81,4 +192,4 @@ const getUsers = async (req, res) => {
   }
 };
 
-module.exports = { registerUser, loginUser, getUsers };
+module.exports = { registerUser, loginUser, verifyOtp, resendOtp, getUsers };

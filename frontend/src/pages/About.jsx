@@ -11,10 +11,10 @@ const About = () => {
     boxShadow: '0 24px 70px rgba(2, 6, 23, 0.45)',
     textAlign: 'center'
   };
-
+ 
   const socialBtnStyle = {
     display: 'inline-block',
-    margin: '10px',
+    margin: '10px', 
     padding: '10px 20px',
     background: 'rgba(15, 23, 42, 0.8)',
     color: '#fff',
@@ -35,7 +35,7 @@ const About = () => {
       <h3 style={{ fontSize: '1.5rem', color: '#14b8a6', marginBottom: '15px' }}>Raghuveer Dubey (@raghuveer)</h3>
 
       <p style={{ color: '#a8b6c6', fontSize: '1.2rem', lineHeight: '1.8', maxWidth: '600px', margin: '0 auto 30px auto' }}>
-        <strong>Join the community and grow together!</strong> Welcome to my platform where we build, deploy, and scale highly engineered systems.
+        <strong>Join the community and grow together!</strong> Welcome to my platform 
       </p>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px', marginTop: '20px' }}>

@@ -10,6 +10,8 @@ const EditProduct = () => {
   const [formData, setFormData] = useState({ name: '', description: '', price: '', category: '', stock: '' });
   const [image, setImage] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+  const [messageType, setMessageType] = useState('error');
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -22,6 +24,13 @@ const EditProduct = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setMessage('');
+    if (!formData.name || !formData.description || !formData.price || !formData.category || !formData.stock) {
+      setMessageType('error');
+      setMessage('Please fill in all required product details.');
+      return;
+    }
+
     setLoading(true);
     const data = new FormData();
     data.append('name', formData.name);
@@ -38,14 +47,19 @@ const EditProduct = () => {
     });
     setLoading(false);
     if (res.ok) {
-      alert('Product updated successfully!');
-      navigate('/admin/products');
+      setMessageType('success');
+      setMessage('Product updated successfully.');
+      setTimeout(() => navigate('/admin/products'), 1200);
+    } else {
+      setMessageType('error');
+      setMessage('Failed to update product.');
     }
   };
 
   return (
     <div style={{ maxWidth: '600px', margin: '40px auto', background: 'linear-gradient(180deg, rgba(14, 22, 36, 0.98), rgba(8, 14, 24, 0.98))', padding: '40px', borderRadius: '24px', border: '1px solid rgba(148,163,184,0.12)', boxShadow: '0 24px 70px rgba(2, 6, 23, 0.45)' }}>
       <h2 style={{ color: '#14b8a6', marginBottom: '20px' }}>Edit Product</h2>
+      {message && <div className={`form-message ${messageType}`} style={{ marginBottom: '16px' }}>{message}</div>}
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
         <input type="text" placeholder="Product Name" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} style={inputStyle} />
         <textarea placeholder="Description" required rows="4" value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} style={inputStyle} />

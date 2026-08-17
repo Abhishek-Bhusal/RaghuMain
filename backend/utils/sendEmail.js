@@ -21,6 +21,7 @@ const sendEmail = async ({ email, subject, message }) => {
     console.log(`Email successfully sent to ${email}`);
   } catch (error) {
     console.error(`Failed to send email to ${email}: ${error.message}`);
+    throw error;
   }
 };
 

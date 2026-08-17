@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { addToCart } from '../redux/cartSlice';
@@ -8,7 +8,9 @@ const ProductDetail = () => {
   const { id } = useParams();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState('');
   const dispatch = useDispatch();
+  const noticeTimerRef = useRef(null);
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -34,9 +36,18 @@ const ProductDetail = () => {
         imageUrl: product.imageUrl,
         qty: 1
       }));
-      alert('Successfully added to your cart!');
+      setNotice(`${product.name} added to your cart successfully!`);
+
+      window.clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = window.setTimeout(() => {
+        setNotice('');
+      }, 3000);
     }
   };
+
+  useEffect(() => {
+    return () => window.clearTimeout(noticeTimerRef.current);
+  }, []);
 
   if (loading) return <div style={{ textAlign: 'center', margin: '100px', color: '#14b8a6' }}>Loading Product...</div>;
   if (!product) return <div style={{ textAlign: 'center', margin: '100px', color: '#ef4444' }}>Product Not Found</div>;
@@ -74,6 +85,12 @@ const ProductDetail = () => {
               Add to Shopping Cart
             </button>
           </div>
+
+          {notice && (
+            <div className="cart-notice" role="status" aria-live="polite">
+              {notice}
+            </div>
+          )}
           
             <p style={{ marginTop: '20px', color: product.stock > 0 ? '#22c55e' : '#ef4444', fontWeight: '600' }}>
               {product.stock > 0 ? `● In Stock (${product.stock} units available)` : `● Temporarily Out of Stock`}

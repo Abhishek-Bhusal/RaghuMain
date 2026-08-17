@@ -6,6 +6,7 @@ import '../styles/auth.css';
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [message, setMessage] = useState('');
   const { login } = useContext(AuthContext);
   const navigate = useNavigate();
 
@@ -21,6 +22,12 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setMessage('');
+    if (!email || !password) {
+      setMessage('Please fill in both email and password.');
+      return;
+    }
+
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
@@ -32,10 +39,14 @@ const Login = () => {
         login(data);
         navigate('/');
       } else {
-        alert(data.message || 'Login failed');
+        if (res.status === 403 && data.email) {
+          sessionStorage.setItem('pendingVerificationEmail', data.email);
+        }
+        setMessage(data.message || 'Login failed');
       }
     } catch (error) {
       console.error(error);
+      setMessage('Something went wrong while logging in.');
     }
   };
 
@@ -43,6 +54,7 @@ const Login = () => {
     <div className="auth-container">
       <form onSubmit={handleSubmit} className="auth-form">
         <h2>Login</h2>
+        {message && <div className="form-message error">{message}</div>}
         <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         <button type="submit" className="btn">Login</button>

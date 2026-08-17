@@ -1,13 +1,13 @@
-import React, { useState, useContext } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { AuthContext } from '../context/AuthContext';
 import '../styles/auth.css';
 
 const Register = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { login } = useContext(AuthContext);
+  const [message, setMessage] = useState('');
+  const [messageType, setMessageType] = useState('error');
   const navigate = useNavigate();
 
   const readResponse = async (res) => {
@@ -22,6 +22,13 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setMessage('');
+    if (!name || !email || !password) {
+      setMessageType('error');
+      setMessage('Please fill in your name, email, and password.');
+      return;
+    }
+
     try {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
@@ -30,14 +37,18 @@ const Register = () => {
       });
       const data = await readResponse(res);
       if (res.ok) {
-        alert('Registration Successful! Please check your email for the Welcome OTP.');
-        login(data);
-        navigate('/');
+        setMessageType('success');
+        setMessage(data.message || 'Registration successful. Please check your email for the OTP.');
+        sessionStorage.setItem('pendingVerificationEmail', data.email || email);
+        setTimeout(() => navigate('/verify-otp', { state: { email: data.email || email } }), 1000);
       } else {
-        alert(data.message || 'Registration failed');
+        setMessageType('error');
+        setMessage(data.message || 'Registration failed');
       }
     } catch (error) {
       console.error(error);
+      setMessageType('error');
+      setMessage('Something went wrong while registering.');
     }
   };
 
@@ -45,6 +56,7 @@ const Register = () => {
     <div className="auth-container">
       <form onSubmit={handleSubmit} className="auth-form">
         <h2>Register</h2>
+        {message && <div className={`form-message ${messageType}`}>{message}</div>}
         <input type="text" placeholder="Full Name" value={name} onChange={(e) => setName(e.target.value)} required />
         <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
