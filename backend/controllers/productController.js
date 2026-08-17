@@ -1,24 +1,29 @@
 const Product = require('../models/Product');
 const cloudinary = require('../config/cloudinary');
-const fs = require('fs');
+const { Readable } = require('stream');
 
-const buildLocalImageUrl = (req) => {
-  if (!req.file) return '';
-  return `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
-};
-
-const uploadProductImage = async (req) => {
-  if (!req.file) return '';
-
-  try {
-    const result = await cloudinary.uploader.upload(req.file.path);
-    console.log('Image uploaded successfully to Cloudinary:', result.secure_url);
-    fs.unlink(req.file.path, () => {});
-    return result.secure_url;
-  } catch (error) {
-    console.warn(`Cloudinary upload failed, falling back to local file: ${error.message}`);
-    return buildLocalImageUrl(req);
+const uploadProductImage = (file) => {
+  if (!file) {
+    throw new Error('Product image is required.');
   }
+
+  return new Promise((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      {
+        folder: 'welthofharma/products',
+        resource_type: 'image'
+      },
+      (error, result) => {
+        if (error) {
+          return reject(error);
+        }
+
+        return resolve(result.secure_url);
+      }
+    );
+
+    Readable.from(file.buffer).pipe(uploadStream);
+  });
 };
 
 const getProducts = async (req, res) => {
@@ -46,7 +51,10 @@ const getProductById = async (req, res) => {
 const createProduct = async (req, res) => {
   try {
     const { name, description, price, category, stock } = req.body;
-    const imageUrl = await uploadProductImage(req);
+    if (!req.file) {
+      return res.status(400).json({ message: 'Product image is required.' });
+    }
+    const imageUrl = await uploadProductImage(req.file);
 
     const product = new Product({
       name, description, price, category, stock, imageUrl
@@ -70,7 +78,7 @@ const updateProduct = async (req, res) => {
       product.stock = stock || product.stock;
 
       if (req.file) {
-        product.imageUrl = await uploadProductImage(req);
+        product.imageUrl = await uploadProductImage(req.file);
       }
       const updatedProduct = await product.save();
       res.json(updatedProduct);
