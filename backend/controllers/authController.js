@@ -295,6 +295,95 @@ const resetPassword = async (req, res) => {
   }
 };
 
+const getSavedAddresses = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('addresses');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    res.json(Array.isArray(user.addresses) ? user.addresses : []);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const saveAddress = async (req, res) => {
+  try {
+    const {
+      label = 'Address',
+      fullName,
+      street,
+      city,
+      state,
+      postalCode,
+      phone,
+    } = req.body;
+
+    if (!fullName || !street || !city || !state || !postalCode || !phone) {
+      return res.status(400).json({ message: 'All address fields are required.' });
+    }
+
+    const normalizedPostalCode = String(postalCode).trim();
+    if (!/^\d{6}$/.test(normalizedPostalCode)) {
+      return res.status(400).json({ message: 'Postal code must be exactly 6 digits.' });
+    }
+
+    const normalizedPhone = String(phone).trim();
+    if (!/^\d{10}$/.test(normalizedPhone)) {
+      return res.status(400).json({ message: 'Phone number must be exactly 10 digits.' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    const newAddress = {
+      label: String(label).trim() || 'Address',
+      fullName: String(fullName).trim(),
+      street: String(street).trim(),
+      city: String(city).trim(),
+      state: String(state).trim(),
+      postalCode: normalizedPostalCode,
+      phone: normalizedPhone,
+    };
+
+    user.addresses.push(newAddress);
+    await user.save();
+
+    res.status(201).json({
+      message: 'Address saved successfully.',
+      address: user.addresses[user.addresses.length - 1]
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const deleteAddress = async (req, res) => {
+  try {
+    const { addressId } = req.params;
+    const user = await User.findById(req.user._id);
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    const addressExists = user.addresses.id(addressId);
+    if (!addressExists) {
+      return res.status(404).json({ message: 'Address not found.' });
+    }
+
+    addressExists.deleteOne();
+    await user.save();
+
+    res.json({ message: 'Address deleted successfully.' });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 const getUsers = async (req, res) => {
   try {
     const users = await User.find({}).select('-password');
@@ -311,5 +400,8 @@ module.exports = {
   resendOtp,
   requestPasswordReset,
   resetPassword,
+  getSavedAddresses,
+  saveAddress,
+  deleteAddress,
   getUsers
 };

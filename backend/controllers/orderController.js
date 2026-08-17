@@ -1,4 +1,6 @@
+const mongoose = require('mongoose');
 const Order = require('../models/Order');
+const Product = require('../models/Product');
 const sendEmail = require('../utils/sendEmail');
 
 const addOrderItems = async (req, res) => {
@@ -6,35 +8,86 @@ const addOrderItems = async (req, res) => {
     const { items, totalAmount, address, paymentId } = req.body;
     if (items && items.length === 0) {
       return res.status(400).json({ message: 'No order items' });
-    } else {
-      const order = new Order({
-        userId: req.user._id,
-        items,
-        totalAmount,
-        address,
-        paymentId
+    }
+
+    const normalizedPostalCode = String(address?.postalCode || '').trim();
+    if (!/^\d{6}$/.test(normalizedPostalCode)) {
+      return res.status(400).json({ message: 'Postal code must be exactly 6 digits.' });
+    }
+
+    const normalizedState = String(address?.state || '').trim();
+    if (!normalizedState) {
+      return res.status(400).json({ message: 'State is required.' });
+    }
+
+    const session = await mongoose.startSession();
+    let createdOrder;
+
+    try {
+      await session.withTransaction(async () => {
+        const productIds = items.map((item) => item.productId);
+        const products = await Product.find({ _id: { $in: productIds } }).session(session);
+        const productMap = new Map(products.map((product) => [String(product._id), product]));
+
+        for (const item of items) {
+          const product = productMap.get(String(item.productId));
+
+          if (!product) {
+            throw new Error(`Product not found for item ${item.productId}`);
+          }
+
+          if (item.qty <= 0) {
+            throw new Error(`Invalid quantity for product ${product.name}`);
+          }
+
+          if (product.stock < item.qty) {
+            throw new Error(`Not enough stock for ${product.name}. Only ${product.stock} left.`);
+          }
+
+          product.stock -= item.qty;
+          await product.save({ session });
+        }
+
+        const order = new Order({
+          userId: req.user._id,
+          items,
+          totalAmount,
+          address: {
+            ...address,
+            state: normalizedState,
+            postalCode: normalizedPostalCode
+          },
+          paymentId
+        });
+
+        createdOrder = await order.save({ session });
       });
-      const createdOrder = await order.save();
+    } finally {
+      session.endSession();
+    }
 
-      // Send Order Confirmation Email
-      const message = `
-        <h2>Order Confirmation</h2>
-        <p>Hello ${req.user.name},</p>
-        <p>Your order has been successfully placed! Order ID: <strong>${createdOrder._id}</strong></p>
-        <p>Total Amount Paid: $${totalAmount.toFixed(2)}</p>
-        <p>It will be shipped to: ${address.street}, ${address.city}</p>
-        <p>Contact: ${address.phone}</p>
-        <p>Thank you for shopping with WelthoFharma!</p>
-      `;
+    // Send Order Confirmation Email
+    const message = `
+      <h2>Order Confirmation</h2>
+      <p>Hello ${req.user.name},</p>
+      <p>Your order has been successfully placed! Order ID: <strong>${createdOrder._id}</strong></p>
+      <p>Total Amount Paid: ₹${Number(totalAmount).toFixed(2)}</p>
+      <p>It will be shipped to: ${address.street}, ${address.city}, ${normalizedState}</p>
+      <p>Contact: ${address.phone}</p>
+      <p>Thank you for shopping with WelthoFharma!</p>
+    `;
 
+    try {
       await sendEmail({
         email: req.user.email,
         subject: 'WelthoFharma - Order Confirmation',
         message
       });
-
-      res.status(201).json(createdOrder);
+    } catch (emailError) {
+      console.error(`Order confirmation email failed: ${emailError.message}`);
     }
+
+    res.status(201).json(createdOrder);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

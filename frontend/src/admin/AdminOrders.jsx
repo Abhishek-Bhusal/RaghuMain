@@ -94,7 +94,7 @@ const AdminOrders = () => {
                             <p style={detailsValueStyle}>
                               {order.address?.street || 'N/A'}
                               <br />
-                              {order.address?.city || 'N/A'} - {order.address?.postalCode || 'N/A'}
+                              {order.address?.city || 'N/A'}, {order.address?.state || 'N/A'} - {order.address?.postalCode || 'N/A'}
                             </p>
                             <p style={detailsSubtleStyle}>
                               Phone: {order.address?.phone || 'N/A'}
