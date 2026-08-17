@@ -8,6 +8,8 @@ const userSchema = new mongoose.Schema({
   isVerified: { type: Boolean, default: true },
   otpCode: { type: String },
   otpExpiresAt: { type: Date },
+  resetOtpCode: { type: String },
+  resetOtpExpiresAt: { type: Date },
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);

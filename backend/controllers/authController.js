@@ -183,6 +183,83 @@ const resendOtp = async (req, res) => {
   }
 };
 
+const requestPasswordReset = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({ message: 'Email is required.' });
+    }
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    const otp = generateOtp();
+    user.resetOtpCode = otp;
+    user.resetOtpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    await user.save();
+
+    const message = `
+      <h2>Reset Your WelthoFharma Password</h2>
+      <p>Use this OTP to reset your password: <strong>${otp}</strong></p>
+      <p>This code expires in 10 minutes.</p>
+    `;
+
+    await sendEmail({
+      email: user.email,
+      subject: 'WelthoFharma - Password Reset OTP',
+      message
+    });
+
+    res.json({ message: 'Password reset OTP has been sent to your email.' });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const resetPassword = async (req, res) => {
+  try {
+    const { email, otp, newPassword } = req.body;
+
+    if (!email || !otp || !newPassword) {
+      return res.status(400).json({ message: 'Email, OTP, and new password are required.' });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({ message: 'Password must be at least 8 characters long.' });
+    }
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    if (!user.resetOtpCode || !user.resetOtpExpiresAt) {
+      return res.status(400).json({ message: 'OTP has expired. Please request a new one.' });
+    }
+
+    if (new Date() > new Date(user.resetOtpExpiresAt)) {
+      return res.status(400).json({ message: 'OTP has expired. Please request a new one.' });
+    }
+
+    if (user.resetOtpCode !== String(otp).trim()) {
+      return res.status(400).json({ message: 'Invalid OTP. Please try again.' });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    user.password = await bcrypt.hash(newPassword, salt);
+    user.resetOtpCode = undefined;
+    user.resetOtpExpiresAt = undefined;
+    await user.save();
+
+    res.json({ message: 'Password reset successfully. You can now log in.' });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 const getUsers = async (req, res) => {
   try {
     const users = await User.find({}).select('-password');
@@ -192,4 +269,12 @@ const getUsers = async (req, res) => {
   }
 };
 
-module.exports = { registerUser, loginUser, verifyOtp, resendOtp, getUsers };
+module.exports = {
+  registerUser,
+  loginUser,
+  verifyOtp,
+  resendOtp,
+  requestPasswordReset,
+  resetPassword,
+  getUsers
+};

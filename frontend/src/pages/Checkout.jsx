@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { clearCart } from '../redux/cartSlice';
+import '../styles/cart.css';
 
 const Checkout = () => {
   const { user } = useContext(AuthContext);
@@ -13,7 +14,7 @@ const Checkout = () => {
   const [messageType, setMessageType] = useState('error');
 
   const [address, setAddress] = useState({
-    fullName: '', street: '', city: '', postalCode: '', country: ''
+    fullName: '', street: '', city: '', postalCode: '', phone: ''
   });
 
   const totalPrice = cartItems.reduce((acc, item) => acc + item.price * item.qty, 0);
@@ -82,7 +83,7 @@ const Checkout = () => {
         prefill: {
           name: address.fullName,
           email: user?.email,
-          contact: '9999999999'
+          contact: address.phone || '9999999999'
         },
         theme: {
           color: '#14b8a6'
@@ -141,7 +142,18 @@ const Checkout = () => {
           <input type="text" placeholder="Street" required value={address.street} onChange={(e) => setAddress({...address, street: e.target.value})} />
           <input type="text" placeholder="City" required value={address.city} onChange={(e) => setAddress({...address, city: e.target.value})} />
           <input type="text" placeholder="Postal Code" required value={address.postalCode} onChange={(e) => setAddress({...address, postalCode: e.target.value})} />
-          <input type="text" placeholder="Country" required value={address.country} onChange={(e) => setAddress({...address, country: e.target.value})} />
+          <div className="phone-input-group">
+            <span style={{ padding: '15px 14px', color: '#a8b6c6', borderRight: '1px solid rgba(148, 163, 184, 0.14)', whiteSpace: 'nowrap' }}>+91</span>
+            <input
+              type="tel"
+              inputMode="numeric"
+              placeholder="Phone Number"
+              required
+              value={address.phone}
+              onChange={(e) => setAddress({...address, phone: e.target.value.replace(/\D/g, '').slice(0, 10)})}
+              className="phone-input"
+            />
+          </div>
           <div className="checkout-summary">
             <h4>Total to Pay: ₹{totalPrice.toFixed(2)}</h4>
             <button type="submit" className="btn">Pay Now</button>

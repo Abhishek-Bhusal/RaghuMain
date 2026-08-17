@@ -23,6 +23,7 @@ const addOrderItems = async (req, res) => {
         <p>Your order has been successfully placed! Order ID: <strong>${createdOrder._id}</strong></p>
         <p>Total Amount Paid: $${totalAmount.toFixed(2)}</p>
         <p>It will be shipped to: ${address.street}, ${address.city}</p>
+        <p>Contact: ${address.phone}</p>
         <p>Thank you for shopping with WelthoFharma!</p>
       `;
 
@@ -50,7 +51,9 @@ const getMyOrders = async (req, res) => {
 
 const getOrders = async (req, res) => {
   try {
-    const orders = await Order.find({}).populate('userId', 'id name');
+    const orders = await Order.find({})
+      .populate('userId', 'id name email')
+      .populate('items.productId', 'name imageUrl');
     res.json(orders);
   } catch (error) {
     res.status(500).json({ message: error.message });
