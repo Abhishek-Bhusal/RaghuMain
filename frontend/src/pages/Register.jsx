@@ -8,6 +8,7 @@ const Register = () => {
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('error');
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   const readResponse = async (res) => {
@@ -22,6 +23,7 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setMessage('');
     if (!name || !email || !password) {
       setMessageType('error');
@@ -29,6 +31,7 @@ const Register = () => {
       return;
     }
 
+    setLoading(true);
     try {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
@@ -49,6 +52,8 @@ const Register = () => {
       console.error(error);
       setMessageType('error');
       setMessage('Something went wrong while registering.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -60,7 +65,9 @@ const Register = () => {
         <input type="text" placeholder="Full Name" value={name} onChange={(e) => setName(e.target.value)} required />
         <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        <button type="submit" className="btn">Register</button>
+        <button type="submit" className="btn" disabled={loading}>
+          {loading ? 'Registering...' : 'Register'}
+        </button>
         <p>Already have an account? <Link to="/login">Login</Link></p>
       </form>
     </div>

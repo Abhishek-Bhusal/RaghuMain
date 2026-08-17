@@ -12,14 +12,49 @@ const generateOtp = () => Math.floor(100000 + Math.random() * 900000).toString()
 const registerUser = async (req, res) => {
   try {
     const { name, email, password } = req.body;
-    
-    const userExists = await User.findOne({ email });
-    if (userExists) return res.status(400).json({ message: 'User already exists' });
 
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
     const otp = generateOtp();
     const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    const userExists = await User.findOne({ email });
+    if (userExists) {
+      if (userExists.isVerified) {
+        return res.status(400).json({ message: 'User already exists' });
+      }
+
+      userExists.name = name;
+      userExists.password = hashedPassword;
+      userExists.isVerified = false;
+      userExists.otpCode = otp;
+      userExists.otpExpiresAt = otpExpiresAt;
+      await userExists.save();
+
+      const message = `
+        <h2>Welcome to WelthoFharma, ${name}!</h2>
+        <p>You already have a pending account verification.</p>
+        <p>Your verification OTP is: <strong>${otp}</strong></p>
+        <p>This code expires in 10 minutes.</p>
+      `;
+
+      try {
+        await sendEmail({
+          email: userExists.email,
+          subject: 'WelthoFharma - Verify Your Email',
+          message
+        });
+      } catch (emailError) {
+        return res.status(500).json({
+          message: 'Verification email could not be sent. Please use Resend OTP on the verification page.'
+        });
+      }
+
+      return res.status(200).json({
+        message: 'Account already exists but is not verified. A new OTP has been sent to your email.',
+        email: userExists.email
+      });
+    }
 
     const user = await User.create({
       name,
