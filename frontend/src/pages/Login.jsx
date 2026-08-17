@@ -1,5 +1,5 @@
 import React, { useState, useContext } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import '../styles/auth.css';
 
@@ -9,6 +9,7 @@ const Login = () => {
   const [message, setMessage] = useState('');
   const { login } = useContext(AuthContext);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const readResponse = async (res) => {
     const text = await res.text();
@@ -37,7 +38,8 @@ const Login = () => {
       const data = await readResponse(res);
       if (res.ok) {
         login(data);
-        navigate('/');
+        const redirectTo = location.state?.from?.pathname || '/';
+        navigate(redirectTo, { replace: true });
       } else {
         if (res.status === 403 && data.email) {
           sessionStorage.setItem('pendingVerificationEmail', data.email);
