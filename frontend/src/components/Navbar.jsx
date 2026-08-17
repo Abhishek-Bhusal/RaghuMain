@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { useSelector } from 'react-redux';
@@ -8,6 +8,7 @@ const Navbar = () => {
   const { user, logout } = useContext(AuthContext);
   const cartItems = useSelector((state) => state.cart.cartItems);
   const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -15,6 +16,49 @@ const Navbar = () => {
   };
 
   const isAdmin = user?.role === 'admin';
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [user, navigate]);
+
+  const handleNavClick = () => {
+    setMobileMenuOpen(false);
+  };
+
+  const renderLinks = () => {
+    if (isAdmin) {
+      return (
+        <>
+          <li><Link to="/admin" onClick={handleNavClick}>Dashboard</Link></li>
+          <li><Link to="/admin/add-product" onClick={handleNavClick}>Add Product</Link></li>
+          <li><Link to="/admin/products" onClick={handleNavClick}>Manage Products</Link></li>
+          <li><Link to="/admin/orders" onClick={handleNavClick}>Manage Orders</Link></li>
+          <li><Link to="/admin/users" onClick={handleNavClick}>Manage Users</Link></li>
+          <li><Link to="/profile" onClick={handleNavClick}>Hi, {user.name}</Link></li>
+          <li><button onClick={handleLogout} className="btn-logout">Logout</button></li>
+        </>
+      );
+    }
+
+    if (user) {
+      return (
+        <>
+          <li><Link to="/shop" onClick={handleNavClick}>Shop</Link></li>
+          <li><Link to="/cart" onClick={handleNavClick}>Cart ({cartItems.length})</Link></li>
+          <li><Link to="/profile" onClick={handleNavClick}>Hi, {user.name}</Link></li>
+          <li><button onClick={handleLogout} className="btn-logout">Logout</button></li>
+        </>
+      );
+    }
+
+    return (
+      <>
+        <li><Link to="/shop" onClick={handleNavClick}>Shop</Link></li>
+        <li><Link to="/cart" onClick={handleNavClick}>Cart ({cartItems.length})</Link></li>
+        <li><Link to="/login" onClick={handleNavClick}>Login</Link></li>
+      </>
+    );
+  };
 
   return (
     <nav className="navbar">
@@ -24,31 +68,19 @@ const Navbar = () => {
           WelthoFharma
         </Link>
       </div>
-      <ul className="navbar-links">
-        {isAdmin ? (
-          <>
-            <li><Link to="/admin">Dashboard</Link></li>
-            <li><Link to="/admin/add-product">Add Product</Link></li>
-            <li><Link to="/admin/products">Manage Products</Link></li>
-            <li><Link to="/admin/orders">Manage Orders</Link></li>
-            <li><Link to="/admin/users">Manage Users</Link></li>
-            <li><Link to="/profile">Hi, {user.name}</Link></li>
-            <li><button onClick={handleLogout} className="btn-logout">Logout</button></li>
-          </>
-        ) : user ? (
-          <>
-            <li><Link to="/shop">Shop</Link></li>
-            <li><Link to="/cart">Cart ({cartItems.length})</Link></li>
-            <li><Link to="/profile">Hi, {user.name}</Link></li>
-            <li><button onClick={handleLogout} className="btn-logout">Logout</button></li>
-          </>
-        ) : (
-          <>
-            <li><Link to="/shop">Shop</Link></li>
-            <li><Link to="/cart">Cart ({cartItems.length})</Link></li>
-            <li><Link to="/login">Login</Link></li>
-          </>
-        )}
+      <button
+        type="button"
+        className="navbar-toggle"
+        aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        aria-expanded={mobileMenuOpen}
+        onClick={() => setMobileMenuOpen((prev) => !prev)}
+      >
+        <span />
+        <span />
+        <span />
+      </button>
+      <ul className={`navbar-links ${mobileMenuOpen ? 'open' : ''}`}>
+        {renderLinks()}
       </ul>
     </nav>
   );
