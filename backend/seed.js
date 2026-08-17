@@ -10,9 +10,9 @@ connectDB();
 
 const bootstrapAdmin = async () => {
   try {
-    const adminEmail = process.env.ADMIN_EMAIL || 'admin@welthofharma.com';
-    const adminPassword = process.env.ADMIN_PASSWORD || 'ChangeMe@123';
-    const adminName = process.env.ADMIN_NAME || 'Admin User';
+    const adminEmail = process.env.ADMIN_EMAIL || 'admin@raghu.com';
+    const adminPassword = process.env.ADMIN_PASSWORD || 'trailPass@123';
+    const adminName = process.env.ADMIN_NAME || 'Raghuveer';
 
     if (!adminPassword || adminPassword.length < 8) {
       throw new Error('ADMIN_PASSWORD must be at least 8 characters long');

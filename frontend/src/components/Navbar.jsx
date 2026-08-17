@@ -14,6 +14,8 @@ const Navbar = () => {
     navigate('/login');
   };
 
+  const isAdmin = user?.role === 'admin';
+
   return (
     <nav className="navbar">
       <div className="navbar-brand">
@@ -23,16 +25,29 @@ const Navbar = () => {
         </Link>
       </div>
       <ul className="navbar-links">
-        <li><Link to="/shop">Shop</Link></li>
-        <li><Link to="/cart">Cart ({cartItems.length})</Link></li>
-        {user ? (
+        {isAdmin ? (
           <>
+            <li><Link to="/admin">Dashboard</Link></li>
+            <li><Link to="/admin/add-product">Add Product</Link></li>
+            <li><Link to="/admin/products">Manage Products</Link></li>
+            <li><Link to="/admin/orders">Manage Orders</Link></li>
+            <li><Link to="/admin/users">Manage Users</Link></li>
             <li><Link to="/profile">Hi, {user.name}</Link></li>
-            {user.role === 'admin' && <li><Link to="/admin">Admin</Link></li>}
+            <li><button onClick={handleLogout} className="btn-logout">Logout</button></li>
+          </>
+        ) : user ? (
+          <>
+            <li><Link to="/shop">Shop</Link></li>
+            <li><Link to="/cart">Cart ({cartItems.length})</Link></li>
+            <li><Link to="/profile">Hi, {user.name}</Link></li>
             <li><button onClick={handleLogout} className="btn-logout">Logout</button></li>
           </>
         ) : (
-          <li><Link to="/login">Login</Link></li>
+          <>
+            <li><Link to="/shop">Shop</Link></li>
+            <li><Link to="/cart">Cart ({cartItems.length})</Link></li>
+            <li><Link to="/login">Login</Link></li>
+          </>
         )}
       </ul>
     </nav>
