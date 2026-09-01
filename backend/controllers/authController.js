@@ -32,7 +32,7 @@ const registerUser = async (req, res) => {
       await userExists.save();
 
       const message = `
-        <h2>Welcome to WelthoFharma, ${name}!</h2>
+        <h2>Welcome to WelthoPharma, ${name}!</h2>
         <p>You already have a pending account verification.</p>
         <p>Your verification OTP is: <strong>${otp}</strong></p>
         <p>This code expires in 10 minutes.</p>
@@ -41,7 +41,7 @@ const registerUser = async (req, res) => {
       try {
         await sendEmail({
           email: userExists.email,
-          subject: 'WelthoFharma - Verify Your Email',
+          subject: 'WelthoPharma - Verify Your Email',
           message
         });
       } catch (emailError) {
@@ -66,7 +66,7 @@ const registerUser = async (req, res) => {
     });
     if (user) {
       const message = `
-        <h2>Welcome to WelthoFharma, ${name}!</h2>
+        <h2>Welcome to WelthoPharma, ${name}!</h2>
         <p>Thank you for registering on our platform.</p>
         <p>Your verification OTP is: <strong>${otp}</strong></p>
         <p>This code expires in 10 minutes.</p>
@@ -75,7 +75,7 @@ const registerUser = async (req, res) => {
       try {
         await sendEmail({
           email: user.email,
-          subject: 'Welcome to WelthoFharma - Verify Your Email',
+          subject: 'Welcome to WelthoPharma - Verify Your Email',
           message
         });
       } catch (emailError) {
@@ -201,14 +201,14 @@ const resendOtp = async (req, res) => {
     await user.save();
 
     const message = `
-      <h2>Verify Your WelthoFharma Account</h2>
+      <h2>Verify Your WelthoPharma Account</h2>
       <p>Your new verification OTP is: <strong>${otp}</strong></p>
       <p>This code expires in 10 minutes.</p>
     `;
 
     await sendEmail({
       email: user.email,
-      subject: 'WelthoFharma - New Verification OTP',
+      subject: 'WelthoPharma - New Verification OTP',
       message
     });
 
@@ -237,14 +237,14 @@ const requestPasswordReset = async (req, res) => {
     await user.save();
 
     const message = `
-      <h2>Reset Your WelthoFharma Password</h2>
+      <h2>Reset Your WelthoPharma Password</h2>
       <p>Use this OTP to reset your password: <strong>${otp}</strong></p>
       <p>This code expires in 10 minutes.</p>
     `;
 
     await sendEmail({
       email: user.email,
-      subject: 'WelthoFharma - Password Reset OTP',
+      subject: 'WelthoPharma - Password Reset OTP',
       message
     });
 

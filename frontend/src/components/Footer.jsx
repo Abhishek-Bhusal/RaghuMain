@@ -19,7 +19,7 @@ const Footer = () => {
         gap: '20px'
       }}>
         <div>
-          <h3 style={{ color: '#14b8a6', marginBottom: '10px' }}>WelthoFharma</h3>
+          <h3 style={{ color: '#14b8a6', marginBottom: '10px' }}>WelthoPharma</h3>
           <p style={{ color: '#94a3b8', fontSize: '0.95rem' }}>Modern wellness commerce platform.</p>
         </div>
         
@@ -30,7 +30,7 @@ const Footer = () => {
         </div>
         
         <div style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
-          &copy; {new Date().getFullYear()} WelthoFharma. All rights reserved.
+          &copy; {new Date().getFullYear()} WelthoPharma. All rights reserved.
         </div>
       </div>
     </footer>

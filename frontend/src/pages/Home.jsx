@@ -23,7 +23,7 @@ const Home = () => {
   return (
     <div className="home-container">
       <div className="hero-banner">
-        <h1>Welcome to WelthoFharma</h1>
+        <h1>Welcome to WelthoPharma</h1>
         <p>Discover wellness essentials, supplements, and lifestyle products in one clean, modern store.</p>
       </div>
       <h2>Featured Products</h2>

@@ -20,7 +20,7 @@ const ReturnPolicy = () => {
       </h2>
       
       <p style={{ marginBottom: '20px' }}>
-        At WelthoFharma
+        At WelthoPharma
       </p>
 
       <h4 style={{ color: '#14b8a6', marginTop: '25px', marginBottom: '10px' }}>1. Eligibility for Returns</h4>

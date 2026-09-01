@@ -213,7 +213,7 @@ const Checkout = () => {
         key: razorpayKey,
         amount: orderData.amount,
         currency: orderData.currency,
-        name: 'WelthoFharma',
+        name: 'WelthoPharma',
         description: 'Test Transaction',
         order_id: orderData.id,
         handler: async function (response) {

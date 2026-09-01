@@ -56,7 +56,7 @@ const AdminDashboard = () => {
   return (
     <div style={{ padding: '20px', maxWidth: '1000px', margin: '0 auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '5px' }}>
-        <img src="/WelthoFharmaLogo.png" alt="WelthoFharma logo" style={{ height: '40px', width: '40px', borderRadius: '12px', objectFit: 'cover', filter: 'drop-shadow(0 0px 14px rgba(20, 184, 166, 0.35))' }} />
+        <img src="/WelthoFharmaLogo.png" alt="WelthoPharma logo" style={{ height: '40px', width: '40px', borderRadius: '12px', objectFit: 'cover', filter: 'drop-shadow(0 0px 14px rgba(20, 184, 166, 0.35))' }} />
         <h2 style={{ margin: 0 }}>Admin Dashboard</h2>
       </div>
       <p style={{ color: '#a8b6c6', marginBottom: '30px', fontSize: '1.1rem' }}>Welcome back, <span style={{color: '#fff'}}>{user?.name}</span></p>

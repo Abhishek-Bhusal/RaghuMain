@@ -21,7 +21,7 @@ const sendEmail = async ({ email, subject, message }) => {
     await transporter.verify();
 
     await transporter.sendMail({
-      from: `"WelthoFharma Support" <${process.env.GMAIL_USER}>`,
+      from: `"WelthoPharma Support" <${process.env.GMAIL_USER}>`,
       to: email,
       subject,
       html: message,

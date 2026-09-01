@@ -38,7 +38,7 @@ if (process.env.NODE_ENV === 'production') {
   });
 } else {
   app.get('/', (req, res) => {
-    res.send('WelthoFharma API is running in Development mode...');
+    res.send('WelthoPharma API is running in Development mode...');
   });
 }
 

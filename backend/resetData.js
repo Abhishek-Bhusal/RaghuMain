@@ -24,7 +24,7 @@ const resetData = async () => {
       User.deleteMany({}),
     ]);
 
-    const adminEmail = (process.env.ADMIN_EMAIL || 'admin@welthofharma.com').toLowerCase();
+    const adminEmail = (process.env.ADMIN_EMAIL || 'admin@welthopharma.com').toLowerCase();
     const adminPassword = process.env.ADMIN_PASSWORD;
     const adminName = process.env.ADMIN_NAME || 'Admin User';
 

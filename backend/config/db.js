@@ -4,7 +4,7 @@ const connectDB = async () => {
   const primaryUri = process.env.MONGO_URI;
   const fallbackUri =
     process.env.NODE_ENV === 'development'
-      ? 'mongodb://127.0.0.1:27017/welthofharma'
+      ? 'mongodb://127.0.0.1:27017/welthopharma'
       : null;
 
   const urisToTry = [primaryUri, fallbackUri].filter(Boolean);

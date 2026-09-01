@@ -74,13 +74,13 @@ const addOrderItems = async (req, res) => {
       <p>Total Amount Paid: ₹${Number(totalAmount).toFixed(2)}</p>
       <p>It will be shipped to: ${address.street}, ${address.city}, ${normalizedState}</p>
       <p>Contact: ${address.phone}</p>
-      <p>Thank you for shopping with WelthoFharma!</p>
+      <p>Thank you for shopping with WelthoPharma!</p>
     `;
 
     try {
       await sendEmail({
         email: req.user.email,
-        subject: 'WelthoFharma - Order Confirmation',
+        subject: 'WelthoPharma - Order Confirmation',
         message
       });
     } catch (emailError) {

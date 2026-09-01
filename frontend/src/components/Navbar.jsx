@@ -64,8 +64,8 @@ const Navbar = () => {
     <nav className="navbar">
       <div className="navbar-brand">
         <Link to="/">
-          <img src="/WelthoFharmaLogo.png" alt="WelthoFharma" style={{ height: '36px', width: '36px', borderRadius: '12px', objectFit: 'cover', filter: 'drop-shadow(0 2px 16px rgba(20, 184, 166, 0.35))' }} />
-          WelthoFharma
+          <img src="/WelthoFharmaLogo.png" alt="WelthoPharma" style={{ height: '36px', width: '36px', borderRadius: '12px', objectFit: 'cover', filter: 'drop-shadow(0 2px 16px rgba(20, 184, 166, 0.35))' }} />
+          WelthoPharma
         </Link>
       </div>
       <button
