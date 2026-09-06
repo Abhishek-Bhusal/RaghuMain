@@ -5,12 +5,17 @@ const connectDB = require('./config/db');
 const User = require('./models/User');
 const Product = require('./models/Product');
 const Order = require('./models/Order');
+const Payment = require('./models/Payment');
 const Review = require('./models/Review');
+const logger = require('./utils/logger');
 
 dotenv.config();
 
 const resetData = async () => {
   try {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('resetData cannot run in production.');
+    }
     if (process.env.RESET_CONFIRM !== 'YES_RESET') {
       throw new Error('Reset blocked. Set RESET_CONFIRM=YES_RESET to continue.');
     }
@@ -19,6 +24,7 @@ const resetData = async () => {
 
     await Promise.all([
       Order.deleteMany({}),
+      Payment.deleteMany({}),
       Review.deleteMany({}),
       Product.deleteMany({}),
       User.deleteMany({}),
@@ -43,11 +49,11 @@ const resetData = async () => {
       isVerified: true,
     });
 
-    console.log('Data reset complete. Admin user recreated.');
+    logger.info('Data reset complete');
     await mongoose.connection.close();
     process.exit(0);
   } catch (error) {
-    console.error(`Reset failed: ${error.message}`);
+    logger.error('Data reset failed', { error });
     if (mongoose.connection.readyState === 1) {
       await mongoose.connection.close();
     }

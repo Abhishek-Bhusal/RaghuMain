@@ -1,21 +1,19 @@
-const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const bcrypt = require('bcryptjs');
 const User = require('./models/User');
 const connectDB = require('./config/db');
+const logger = require('./utils/logger');
 
 dotenv.config();
 
-connectDB();
-
 const bootstrapAdmin = async () => {
   try {
-    const adminEmail = process.env.ADMIN_EMAIL || 'admin@raghu.com';
-    const adminPassword = process.env.ADMIN_PASSWORD || 'trailPass@123';
-    const adminName = process.env.ADMIN_NAME || 'Raghuveer';
+    const adminEmail = process.env.ADMIN_EMAIL;
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    const adminName = process.env.ADMIN_NAME || 'Admin';
 
-    if (!adminPassword || adminPassword.length < 8) {
-      throw new Error('ADMIN_PASSWORD must be at least 8 characters long');
+    if (!adminEmail || !adminPassword || adminPassword.length < 8) {
+      throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD (minimum 8 characters) are required');
     }
 
     const salt = await bcrypt.genSalt(10);
@@ -29,7 +27,7 @@ const bootstrapAdmin = async () => {
       existingUser.role = 'admin';
       existingUser.isVerified = true;
       await existingUser.save();
-      console.log(`Admin user updated: ${existingUser.email}`);
+      logger.info('Admin user updated', { userId: existingUser._id });
     } else {
       const adminUser = await User.create({
         name: adminName,
@@ -38,14 +36,17 @@ const bootstrapAdmin = async () => {
         role: 'admin',
         isVerified: true,
       });
-      console.log(`Admin user created: ${adminUser.email}`);
+      logger.info('Admin user created', { userId: adminUser._id });
     }
 
     process.exit();
   } catch (error) {
-    console.error(`Error creating/updating admin user: ${error.message}`);
+    logger.error('Error creating or updating admin user', { error });
     process.exit(1);
   }
 };
 
-bootstrapAdmin();
+connectDB().then(bootstrapAdmin).catch((error) => {
+  logger.error('Could not connect while seeding', { error });
+  process.exit(1);
+});

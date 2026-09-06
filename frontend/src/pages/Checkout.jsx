@@ -190,8 +190,13 @@ const Checkout = () => {
     try {
       const orderRes = await fetch('/api/payment/order', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: totalPrice })
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${user.token}`
+        },
+        body: JSON.stringify({
+          items: cartItems.map(({ productId, qty }) => ({ productId, qty }))
+        })
       });
       const orderData = await orderRes.json();
 
@@ -219,7 +224,10 @@ const Checkout = () => {
         handler: async function (response) {
           const verifyRes = await fetch('/api/payment/verify', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${user.token}`
+            },
             body: JSON.stringify(response)
           });
           if (verifyRes.ok) {
@@ -238,6 +246,7 @@ const Checkout = () => {
             });
 
             if (saveOrderRes.ok) {
+              await clearSavedCart();
               dispatch(clearCart());
               navigate('/ordersuccess');
             } else {
@@ -285,11 +294,23 @@ const Checkout = () => {
       })
     });
     if (saveOrderRes.ok) {
+      await clearSavedCart();
       dispatch(clearCart());
       navigate('/ordersuccess');
     } else {
       setMessageType('error');
       setMessage('Order saving failed.');
+    }
+  };
+
+  const clearSavedCart = async () => {
+    try {
+      await fetch('/api/cart', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${user.token}` }
+      });
+    } catch (error) {
+      console.error('Could not clear saved cart:', error);
     }
   };
 

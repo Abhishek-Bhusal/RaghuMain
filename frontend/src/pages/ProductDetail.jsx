@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { addToCart } from '../redux/cartSlice';
+import { AuthContext } from '../context/AuthContext';
 import '../styles/product.css';
 
 const ProductDetail = () => {
@@ -11,6 +12,7 @@ const ProductDetail = () => {
   const [notice, setNotice] = useState('');
   const dispatch = useDispatch();
   const noticeTimerRef = useRef(null);
+  const { user } = useContext(AuthContext);
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -27,15 +29,29 @@ const ProductDetail = () => {
     fetchProduct();
   }, [id]);
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (product) {
-      dispatch(addToCart({
+      const cartItem = {
         productId: product._id,
         name: product.name,
         price: product.price,
         imageUrl: product.imageUrl,
         qty: 1
-      }));
+      };
+      dispatch(addToCart(cartItem));
+
+      try {
+        await fetch('/api/cart', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${user.token}`
+          },
+          body: JSON.stringify({ productId: product._id, qty: 1 })
+        });
+      } catch (error) {
+        console.error('Could not save cart item:', error);
+      }
       setNotice(`${product.name} added to your cart successfully!`);
 
       window.clearTimeout(noticeTimerRef.current);

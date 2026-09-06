@@ -13,15 +13,25 @@ const {
 } = require('../controllers/authController');
 const { protect } = require('../middleware/authMiddleware');
 const { admin } = require('../middleware/adminMiddleware');
+const loginLimiter = require('../middleware/loginLimiter');
+const validate = require('../middleware/validateMiddleware');
+const {
+  registerSchema,
+  loginSchema,
+  verifyOtpSchema,
+  emailSchema,
+  resetPasswordSchema,
+  addressSchema
+} = require('../validators/authValidators');
 const router = express.Router();
 
-router.post('/register', registerUser);
-router.post('/login', loginUser);
-router.post('/verify-otp', verifyOtp);
-router.post('/resend-otp', resendOtp);
-router.post('/forgot-password', requestPasswordReset);
-router.post('/reset-password', resetPassword);
-router.route('/addresses').get(protect, getSavedAddresses).post(protect, saveAddress);
+router.post('/register', validate(registerSchema), registerUser);
+router.post('/login', loginLimiter, validate(loginSchema), loginUser);
+router.post('/verify-otp', validate(verifyOtpSchema), verifyOtp);
+router.post('/resend-otp', validate(emailSchema), resendOtp);
+router.post('/forgot-password', validate(emailSchema), requestPasswordReset);
+router.post('/reset-password', validate(resetPasswordSchema), resetPassword);
+router.route('/addresses').get(protect).post(protect, validate(addressSchema), saveAddress);
 router.delete('/addresses/:addressId', protect, deleteAddress);
 router.get('/users', protect, admin, getUsers);
 

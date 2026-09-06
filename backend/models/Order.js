@@ -10,6 +10,8 @@ const orderSchema = new mongoose.Schema({
     }
   ],
   totalAmount: { type: Number, required: true },
+  razorpayOrderId: { type: String, unique: true, sparse: true },
+  paymentStatus: { type: String, enum: ['paid', 'test'], required: true, default: 'paid' },
   address: {
     fullName: { type: String, required: true },
     street: { type: String, required: true },

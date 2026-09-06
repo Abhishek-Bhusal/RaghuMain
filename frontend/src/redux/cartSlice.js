@@ -27,9 +27,13 @@ const cartSlice = createSlice({
     clearCart: (state) => {
       state.cartItems = [];
       localStorage.removeItem('cartItems');
+    },
+    replaceCart: (state, action) => {
+      state.cartItems = action.payload;
+      localStorage.setItem('cartItems', JSON.stringify(state.cartItems));
     }
   },
 });
 
-export const { addToCart, removeFromCart, clearCart } = cartSlice.actions;
+export const { addToCart, removeFromCart, clearCart, replaceCart } = cartSlice.actions;
 export default cartSlice.reducer;

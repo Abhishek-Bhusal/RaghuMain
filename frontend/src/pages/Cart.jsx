@@ -1,21 +1,78 @@
-import React from 'react';
+import React, { useContext, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
-import { removeFromCart, addToCart } from '../redux/cartSlice';
+import { removeFromCart, addToCart, replaceCart } from '../redux/cartSlice';
+import { AuthContext } from '../context/AuthContext';
 import '../styles/cart.css';
 
 const Cart = () => {
   const cartItems = useSelector((state) => state.cart.cartItems);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
 
-  const handleRemove = (id) => {
+  useEffect(() => {
+    const loadCart = async () => {
+      try {
+        const res = await fetch('/api/cart', {
+          headers: { Authorization: `Bearer ${user.token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const savedItems = data.items || [];
+          const localItems = JSON.parse(localStorage.getItem('cartItems') || '[]');
+
+          if (savedItems.length === 0 && localItems.length > 0) {
+            await Promise.all(localItems.map((item) => fetch('/api/cart', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${user.token}`
+              },
+              body: JSON.stringify({ productId: item.productId, qty: item.qty })
+            })));
+            dispatch(replaceCart(localItems));
+          } else {
+            dispatch(replaceCart(savedItems));
+          }
+        }
+      } catch (error) {
+        console.error('Could not load saved cart:', error);
+      }
+    };
+
+    if (user) loadCart();
+  }, [dispatch, user]);
+
+  const handleRemove = async (id) => {
     dispatch(removeFromCart(id));
+    try {
+      await fetch(`/api/cart/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${user.token}` }
+      });
+    } catch (error) {
+      console.error('Could not remove saved cart item:', error);
+    }
   };
 
-  const handleUpdateQty = (item, qty) => {
+  const handleUpdateQty = async (item, qty) => {
     if (qty > 0) {
       dispatch(addToCart({ ...item, qty }));
+      try {
+        await fetch('/api/cart', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${user.token}`
+          },
+          body: JSON.stringify({ productId: item.productId, qty })
+        });
+      } catch (error) {
+        console.error('Could not update saved cart item:', error);
+      }
+    } else {
+      handleRemove(item.productId);
     }
   };
 

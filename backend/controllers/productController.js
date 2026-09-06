@@ -1,98 +1,194 @@
 const Product = require('../models/Product');
 const cloudinary = require('../config/cloudinary');
-const fs = require('fs');
+const { Readable } = require('stream');
+const logger = require('../utils/logger');
 
-const buildLocalImageUrl = (req) => {
-  if (!req.file) return '';
-  return `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+const isValidProductId = (id) => /^[0-9a-fA-F]{24}$/.test(id);
+const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+const invalidImageError = () => {
+  const error = new Error('Only JPEG, PNG, and WEBP images are allowed.');
+  error.statusCode = 400;
+  return error;
+};
+
+const validateImageSignature = async (file) => {
+  if (!file || !file.buffer) return;
+
+  const { fileTypeFromBuffer } = await import('file-type');
+  const fileType = await fileTypeFromBuffer(file.buffer);
+  if (!fileType || !allowedImageTypes.has(fileType.mime) || file.mimetype !== fileType.mime) {
+    throw invalidImageError();
+  }
 };
 
 const uploadProductImage = async (req) => {
-  if (!req.file) return '';
+  if (!req.file || !req.file.buffer) return null;
+  await validateImageSignature(req.file);
+
+  return new Promise((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      { folder: 'products', resource_type: 'image' },
+      (error, result) => {
+        if (error) return reject(error);
+        resolve({ imageUrl: result.secure_url, imagePublicId: result.public_id });
+      }
+    );
+
+    Readable.from(req.file.buffer).pipe(uploadStream);
+  });
+};
+
+const deleteCloudinaryImage = async (imagePublicId) => {
+  if (!imagePublicId) return;
 
   try {
-    const result = await cloudinary.uploader.upload(req.file.path);
-    console.log('Image uploaded successfully to Cloudinary:', result.secure_url);
-    fs.unlink(req.file.path, () => {});
-    return result.secure_url;
+    await cloudinary.uploader.destroy(imagePublicId, { invalidate: true, resource_type: 'image' });
   } catch (error) {
-    console.warn(`Cloudinary upload failed, falling back to local file: ${error.message}`);
-    return buildLocalImageUrl(req);
+    logger.error('Cloudinary image cleanup failed', { imagePublicId, error });
   }
 };
 
 const getProducts = async (req, res) => {
   try {
-    const products = await Product.find({});
-    res.json(products);
+    const hasQuery = Object.keys(req.query).length > 0;
+    if (!hasQuery) {
+      return res.json(await Product.find({}));
+    }
+
+    const page = Number(req.query.page || 1);
+    const limit = Number(req.query.limit || 10);
+    const sortKey = String(req.query.sort || 'newest');
+    const sortOptions = {
+      newest: { createdAt: -1 },
+      oldest: { createdAt: 1 },
+      priceAsc: { price: 1 },
+      priceDesc: { price: -1 },
+      nameAsc: { name: 1 },
+      nameDesc: { name: -1 }
+    };
+
+    if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+      return res.status(400).json({ message: 'Page must be positive and limit must be between 1 and 100.' });
+    }
+    if (!sortOptions[sortKey]) {
+      return res.status(400).json({ message: 'Invalid sort option.' });
+    }
+
+    const filter = {};
+    if (req.query.category) filter.category = String(req.query.category).trim();
+
+    const [products, totalProducts] = await Promise.all([
+      Product.find(filter).sort(sortOptions[sortKey]).skip((page - 1) * limit).limit(limit),
+      Product.countDocuments(filter)
+    ]);
+    const totalPages = Math.ceil(totalProducts / limit);
+
+    res.json({
+      products,
+      pagination: {
+        page,
+        limit,
+        totalProducts,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1
+      }
+    });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    logger.error('Product listing failed', { error });
+    res.status(500).json({ message: 'Could not load products.' });
   }
 };
 
 const getProductById = async (req, res) => {
+  if (!isValidProductId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid product ID' });
+  }
+
   try {
     const product = await Product.findById(req.params.id);
-    if (product) {
-      res.json(product);
-    } else {
-      res.status(404).json({ message: 'Product not found' });
-    }
+    if (!product) return res.status(404).json({ message: 'Product not found' });
+    res.json(product);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    logger.error('Product lookup failed', { error });
+    res.status(500).json({ message: 'Could not load product.' });
   }
 };
 
 const createProduct = async (req, res) => {
+  let image;
   try {
-    const { name, description, price, category, stock } = req.body;
-    const imageUrl = await uploadProductImage(req);
+    if (!req.file) {
+      return res.status(400).json({ message: 'Product image is required.' });
+    }
 
-    const product = new Product({
-      name, description, price, category, stock, imageUrl
+    image = await uploadProductImage(req);
+    const { name, description, price, category, stock } = req.body;
+    const createdProduct = await Product.create({
+      name, description, price, category, stock,
+      imageUrl: image.imageUrl,
+      imagePublicId: image.imagePublicId
     });
-    const createdProduct = await product.save();
     res.status(201).json(createdProduct);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    if (image?.imagePublicId) await deleteCloudinaryImage(image.imagePublicId);
+    logger.error('Product creation failed', { error });
+    res.status(error.statusCode || 500).json({ message: error.statusCode ? error.message : 'Could not create product.' });
   }
 };
 
 const updateProduct = async (req, res) => {
-  try {
-    const { name, description, price, category, stock } = req.body;
-    const product = await Product.findById(req.params.id);
-    if (product) {
-      product.name = name || product.name;
-      product.description = description || product.description;
-      product.price = price || product.price;
-      product.category = category || product.category;
-      product.stock = stock || product.stock;
+  if (!isValidProductId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid product ID' });
+  }
 
-      if (req.file) {
-        product.imageUrl = await uploadProductImage(req);
-      }
-      const updatedProduct = await product.save();
-      res.json(updatedProduct);
-    } else {
-      res.status(404).json({ message: 'Product not found' });
+  let newImage;
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) return res.status(404).json({ message: 'Product not found' });
+    const oldImagePublicId = product.imagePublicId;
+
+    const { name, description, price, category, stock } = req.body;
+    if (name !== undefined) product.name = name;
+    if (description !== undefined) product.description = description;
+    if (price !== undefined) product.price = price;
+    if (category !== undefined) product.category = category;
+    if (stock !== undefined) product.stock = stock;
+
+    if (req.file) {
+      newImage = await uploadProductImage(req);
+      product.imageUrl = newImage.imageUrl;
+      product.imagePublicId = newImage.imagePublicId;
     }
+
+    const updatedProduct = await product.save();
+    if (newImage && oldImagePublicId && oldImagePublicId !== newImage.imagePublicId) {
+      await deleteCloudinaryImage(oldImagePublicId);
+    }
+    res.json(updatedProduct);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    if (newImage?.imagePublicId) await deleteCloudinaryImage(newImage.imagePublicId);
+    logger.error('Product update failed', { error });
+    res.status(error.statusCode || 500).json({ message: error.statusCode ? error.message : 'Could not update product.' });
   }
 };
 
 const deleteProduct = async (req, res) => {
+  if (!isValidProductId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid product ID' });
+  }
+
   try {
     const product = await Product.findById(req.params.id);
-    if (product) {
-      await product.deleteOne();
-      res.json({ message: 'Product removed' });
-    } else {
-      res.status(404).json({ message: 'Product not found' });
-    }
+    if (!product) return res.status(404).json({ message: 'Product not found' });
+
+    await product.deleteOne();
+    await deleteCloudinaryImage(product.imagePublicId);
+    res.json({ message: 'Product removed' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    logger.error('Product deletion failed', { error });
+    res.status(500).json({ message: 'Could not remove product.' });
   }
 };
 
