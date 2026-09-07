@@ -73,7 +73,7 @@ Security issues and recommendations
 1) Secrets and env vars
   - Ensure `.env` is never checked into version control.
   - Use a secrets manager (AWS Secrets Manager, HashiCorp Vault, or cloud provider secrets) in production.
-  - Enforce strong values for `JWT_SECRET`, `GMAIL_PASS`, `RAZORPAY_KEY_SECRET`.
+  - Enforce strong values for `JWT_SECRET`, `RESEND_API_KEY`, `RAZORPAY_KEY_SECRET`.
 
 2) Authentication & Authorization
   - JWT is used; ensure token expiry and rotation policies. Consider refresh tokens if long sessions required.
@@ -149,7 +149,7 @@ Production deployment checklist
 Environment & secrets
 - Use environment variables for all secrets; do not commit secrets.
 - Required variables (example):
-  - `PORT`, `MONGO_URI`, `JWT_SECRET`, `GMAIL_USER`, `GMAIL_PASS`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `FRONTEND_URL`, `NODE_ENV=production`.
+  - `PORT`, `MONGO_URI`, `JWT_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `FRONTEND_URL`, `NODE_ENV=production`.
 
 Security & network
 - Enforce HTTPS with TLS certs (Let's Encrypt or managed certs).
@@ -201,8 +201,8 @@ NODE_ENV=production npm start
 
 Troubleshooting
 ---------------
-- If emails don't send: verify `GMAIL_USER`+`GMAIL_PASS`, consider OAuth2 for Gmail or use a transactional email provider (SendGrid/Mailgun).
-- If OTP works locally but fails on Render with `connect ENETUNREACH ...:587`, check your Render plan first. Render free web services block outbound SMTP on ports `25`, `465`, and `587`, so Gmail SMTP will fail there. Use a paid Render instance or switch to an email API provider such as Resend, SendGrid, Mailgun, or Amazon SES.
+- If emails don't send: verify `RESEND_API_KEY` and `RESEND_FROM_EMAIL`. The sender domain must be verified in Resend.
+- If OTP works locally but fails on Render with `connect ENETUNREACH ...:587`, the old Gmail SMTP transport was blocked by Render. This project now uses Resend over HTTPS; verify `RESEND_API_KEY` and your verified `RESEND_FROM_EMAIL` instead.
 - If DB connection fails: ensure `MONGO_URI` is reachable and whitelist application IP in DB provider.
 
 Next steps (recommended roadmap)

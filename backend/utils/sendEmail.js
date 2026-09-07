@@ -1,40 +1,30 @@
-const dns = require('node:dns');
-const nodemailer = require("nodemailer");
+const { Resend } = require('resend');
 const logger = require('./logger');
 
 const sendEmail = async ({ email, subject, message }) => {
   try {
-    if (typeof dns.setDefaultResultOrder === 'function') {
-      dns.setDefaultResultOrder('ipv4first');
+    const apiKey = process.env.RESEND_API_KEY;
+    const from = process.env.RESEND_FROM_EMAIL;
+
+    if (!apiKey || !from) {
+      throw new Error('Missing Resend configuration: set RESEND_API_KEY and RESEND_FROM_EMAIL');
     }
 
-    const transporter = nodemailer.createTransport({
-      service: process.env.SMTP_SERVICE || 'gmail',
-      host: process.env.SMTP_HOST || "smtp.gmail.com",
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: false,
-      family: 4,
-
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 10000,
-
-      auth: {
-        user: process.env.SMTP_USER || process.env.GMAIL_USER,
-        pass: process.env.SMTP_PASS || process.env.GMAIL_PASS,
-      },
-    });
-
-    await transporter.verify();
-
-    await transporter.sendMail({
-      from: `"WelthoPharma Support" <${process.env.GMAIL_USER}>`,
-      to: email,
+    const resend = new Resend(apiKey);
+    const { data, error } = await resend.emails.send({
+      from,
+      to: [email],
       subject,
       html: message,
     });
 
-    logger.info('Email sent', { recipient: email });
+    if (error) {
+      const deliveryError = new Error(error.message || 'Resend rejected the email');
+      deliveryError.details = error;
+      throw deliveryError;
+    }
+
+    logger.info('Email sent', { recipient: email, messageId: data?.id });
   } catch (error) {
     logger.error('Email delivery failed', { error });
     throw error;
