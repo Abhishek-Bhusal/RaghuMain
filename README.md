@@ -202,6 +202,7 @@ NODE_ENV=production npm start
 Troubleshooting
 ---------------
 - If emails don't send: verify `GMAIL_USER`+`GMAIL_PASS`, consider OAuth2 for Gmail or use a transactional email provider (SendGrid/Mailgun).
+- If OTP works locally but fails on Render with `connect ENETUNREACH ...:587`, check your Render plan first. Render free web services block outbound SMTP on ports `25`, `465`, and `587`, so Gmail SMTP will fail there. Use a paid Render instance or switch to an email API provider such as Resend, SendGrid, Mailgun, or Amazon SES.
 - If DB connection fails: ensure `MONGO_URI` is reachable and whitelist application IP in DB provider.
 
 Next steps (recommended roadmap)
