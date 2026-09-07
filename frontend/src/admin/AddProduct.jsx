@@ -7,7 +7,7 @@ const AddProduct = () => {
   const navigate = useNavigate();
   
   const [formData, setFormData] = useState({
-    name: '', description: '', price: '', category: '', stock: ''
+    name: '', description: '', mrp: '', price: '', category: '', stock: ''
   });
   const [image, setImage] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -23,7 +23,7 @@ const AddProduct = () => {
     e.preventDefault();
     setMessage('');
 
-    if (!formData.name || !formData.description || !formData.price || !formData.category || !formData.stock || !image) {
+    if (!formData.name || !formData.description || !formData.mrp || !formData.price || !formData.category || !formData.stock || !image) {
       setMessageType('error');
       setMessage('Please fill in all required fields and select an image.');
       return;
@@ -33,6 +33,7 @@ const AddProduct = () => {
     const data = new FormData();
     data.append('name', formData.name);
     data.append('description', formData.description);
+    data.append('mrp', formData.mrp);
     data.append('price', formData.price);
     data.append('category', formData.category);
     data.append('stock', formData.stock);
@@ -78,8 +79,15 @@ const AddProduct = () => {
           onChange={(e) => setFormData({...formData, description: e.target.value})} 
           style={inputStyle} 
         />
+        <input
+          type="number" min="0.01" step="0.01" placeholder="MRP (original price)" required
+          value={formData.mrp}
+          onChange={(e) => setFormData({...formData, mrp: e.target.value})}
+          style={inputStyle}
+        />
         <input 
-          type="number" placeholder="Price" required 
+          type="number" min="0.01" step="0.01" placeholder="Selling Price" required
+          value={formData.price}
           onChange={(e) => setFormData({...formData, price: e.target.value})} 
           style={inputStyle} 
         />

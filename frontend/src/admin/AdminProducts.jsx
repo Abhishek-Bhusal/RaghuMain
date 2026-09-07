@@ -40,7 +40,7 @@ const AdminProducts = () => {
             <tr style={rowStyle}>
               <th style={thStyle}>ID</th>
               <th style={thStyle}>NAME</th>
-              <th style={thStyle}>PRICE</th>
+              <th style={thStyle}>MRP / SELLING</th>
               <th style={thStyle}>CATEGORY</th>
               <th style={thStyle}>STOCK</th>
               <th style={thStyle}>ACTIONS</th>
@@ -51,7 +51,10 @@ const AdminProducts = () => {
               <tr key={product._id} style={rowStyle}>
                 <td style={tdStyle}>{product._id.substring(0, 8)}...</td>
                 <td style={tdStyle}>{product.name}</td>
-                <td style={tdStyle}>₹{product.price.toFixed(2)}</td>
+                <td style={tdStyle}>
+                  <span style={{ textDecoration: 'line-through', color: '#8a98a8' }}>₹{Number(product.mrp || product.price).toFixed(2)}</span>
+                  <br />₹{Number(product.price).toFixed(2)}
+                </td>
                 <td style={tdStyle}>{product.category}</td>
                 <td style={tdStyle}>{product.stock}</td>
                 <td style={tdStyle}>

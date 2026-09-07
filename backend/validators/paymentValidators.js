@@ -8,7 +8,8 @@ const paymentItemSchema = z.object({
 });
 
 const createPaymentOrderSchema = z.object({
-  items: z.array(paymentItemSchema).min(1).max(20)
+  items: z.array(paymentItemSchema).min(1).max(20),
+  couponCode: z.string().trim().max(40).optional()
 }).superRefine((data, context) => {
   const ids = data.items.map((item) => item.productId.toLowerCase());
   if (new Set(ids).size !== ids.length) {

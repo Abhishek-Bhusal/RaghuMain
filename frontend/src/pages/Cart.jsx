@@ -91,7 +91,10 @@ const Cart = () => {
                 <img src={item.imageUrl} alt={item.name} className="cart-item-image" />
                 <div className="cart-item-details">
                   <h4>{item.name}</h4>
-                  <p>₹{item.price}</p>
+                  <p>
+                    {Number(item.mrp || item.price) > Number(item.price) && <span className="mrp-price">₹{Number(item.mrp).toFixed(2)}</span>}
+                    ₹{Number(item.price).toFixed(2)}
+                  </p>
                   <div className="qty-controls">
                     <button onClick={() => handleUpdateQty(item, item.qty - 1)}>-</button>
                     <span>{item.qty}</span>

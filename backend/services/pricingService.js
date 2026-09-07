@@ -63,13 +63,13 @@ const buildPricedItems = async (items) => {
     };
   });
 
-  const totalAmount = pricedItems.reduce((total, item) => total + item.price * item.qty, 0);
-  if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
+  const subtotalAmount = pricedItems.reduce((total, item) => total + item.price * item.qty, 0);
+  if (!Number.isFinite(subtotalAmount) || subtotalAmount <= 0) {
     const error = new Error('Cart total must be greater than zero');
     error.statusCode = 400;
     throw error;
   }
-  return { pricedItems, totalAmount };
+  return { pricedItems, subtotalAmount, totalAmount: subtotalAmount };
 };
 
 module.exports = { buildPricedItems };

@@ -124,9 +124,9 @@ const createProduct = async (req, res) => {
     }
 
     image = await uploadProductImage(req);
-    const { name, description, price, category, stock } = req.body;
+    const { name, description, mrp, price, category, stock } = req.body;
     const createdProduct = await Product.create({
-      name, description, price, category, stock,
+      name, description, mrp, price, category, stock,
       imageUrl: image.imageUrl,
       imagePublicId: image.imagePublicId
     });
@@ -149,10 +149,11 @@ const updateProduct = async (req, res) => {
     if (!product) return res.status(404).json({ message: 'Product not found' });
     const oldImagePublicId = product.imagePublicId;
 
-    const { name, description, price, category, stock } = req.body;
+    const { name, description, mrp, price, category, stock } = req.body;
     if (name !== undefined) product.name = name;
     if (description !== undefined) product.description = description;
     if (price !== undefined) product.price = price;
+    if (mrp !== undefined) product.mrp = mrp;
     if (category !== undefined) product.category = category;
     if (stock !== undefined) product.stock = stock;
 
@@ -160,6 +161,10 @@ const updateProduct = async (req, res) => {
       newImage = await uploadProductImage(req);
       product.imageUrl = newImage.imageUrl;
       product.imagePublicId = newImage.imagePublicId;
+    }
+
+    if (product.mrp !== undefined && product.mrp < product.price) {
+      return res.status(400).json({ message: 'MRP must be greater than or equal to selling price.' });
     }
 
     const updatedProduct = await product.save();

@@ -8,7 +8,10 @@ const ProductCard = ({ product }) => {
       <img src={product.imageUrl} alt={product.name} className="product-image" />
       <div className="product-info">
         <h3>{product.name}</h3>
-        <p className="price">₹{product.price}</p>
+        <p className="price">
+          {Number(product.mrp || product.price) > Number(product.price) && <span className="mrp-price">₹{Number(product.mrp).toFixed(2)}</span>}
+          <strong>₹{Number(product.price).toFixed(2)}</strong>
+        </p>
         <Link to={`/product/${product._id}`} className="btn">View Details</Link>
       </div>
     </div>

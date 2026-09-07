@@ -91,6 +91,14 @@
   margin-bottom: 15px;
 }
 
+.mrp-price {
+  color: #8a98a8;
+  text-decoration: line-through;
+  font-size: 0.8em;
+  margin-right: 8px;
+  font-weight: 400;
+}
+
 /* Search Bar */
 .search-bar {
   width: 100%;

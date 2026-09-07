@@ -7,7 +7,7 @@ const EditProduct = () => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   
-  const [formData, setFormData] = useState({ name: '', description: '', price: '', category: '', stock: '' });
+  const [formData, setFormData] = useState({ name: '', description: '', mrp: '', price: '', category: '', stock: '' });
   const [image, setImage] = useState(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
@@ -17,7 +17,7 @@ const EditProduct = () => {
     const fetchProduct = async () => {
       const res = await fetch(`/api/products/${id}`);
       const data = await res.json();
-      setFormData({ name: data.name, description: data.description, price: data.price, category: data.category, stock: data.stock });
+      setFormData({ name: data.name, description: data.description, mrp: data.mrp || data.price, price: data.price, category: data.category, stock: data.stock });
     };
     fetchProduct();
   }, [id]);
@@ -25,7 +25,7 @@ const EditProduct = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage('');
-    if (!formData.name || !formData.description || !formData.price || !formData.category || !formData.stock) {
+    if (!formData.name || !formData.description || !formData.mrp || !formData.price || !formData.category || !formData.stock) {
       setMessageType('error');
       setMessage('Please fill in all required product details.');
       return;
@@ -35,6 +35,7 @@ const EditProduct = () => {
     const data = new FormData();
     data.append('name', formData.name);
     data.append('description', formData.description);
+    data.append('mrp', formData.mrp);
     data.append('price', formData.price);
     data.append('category', formData.category);
     data.append('stock', formData.stock);
@@ -63,7 +64,8 @@ const EditProduct = () => {
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
         <input type="text" placeholder="Product Name" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} style={inputStyle} />
         <textarea placeholder="Description" required rows="4" value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} style={inputStyle} />
-        <input type="number" placeholder="Price" required value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} style={inputStyle} />
+        <input type="number" min="0.01" step="0.01" placeholder="MRP (original price)" required value={formData.mrp} onChange={(e) => setFormData({...formData, mrp: e.target.value})} style={inputStyle} />
+        <input type="number" min="0.01" step="0.01" placeholder="Selling Price" required value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} style={inputStyle} />
         <input type="text" placeholder="Category" required value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})} style={inputStyle} />
         <input type="number" placeholder="Stock" required value={formData.stock} onChange={(e) => setFormData({...formData, stock: e.target.value})} style={inputStyle} />
         <div style={{ padding: '15px', border: '1px dashed rgba(20,184,166,0.7)', borderRadius: '16px' }}>

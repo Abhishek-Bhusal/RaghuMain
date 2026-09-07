@@ -2,6 +2,7 @@ const Razorpay = require('razorpay');
 const crypto = require('crypto');
 const Payment = require('../models/Payment');
 const { buildPricedItems } = require('../services/pricingService');
+const { getCouponDiscount } = require('../services/couponService');
 
 const getRazorpayClient = () => {
   const { RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET } = process.env;
@@ -23,9 +24,32 @@ const getConfig = async (req, res) => {
   res.json({ key: process.env.RAZORPAY_KEY_ID });
 };
 
+const getOrderQuote = async (req, res) => {
+  try {
+    const { subtotalAmount } = await buildPricedItems(req.body.items);
+    const { coupon, discountAmount } = await getCouponDiscount(req.body.couponCode, subtotalAmount);
+    if (subtotalAmount - discountAmount <= 0) {
+      return res.status(400).json({ message: 'The order total must be greater than zero.' });
+    }
+    res.json({
+      subtotalAmount,
+      discountAmount,
+      totalAmount: subtotalAmount - discountAmount,
+      couponCode: coupon?.code || null
+    });
+  } catch (error) {
+    res.status(error.statusCode || 500).json({ message: error.statusCode ? error.message : 'Could not calculate order total.' });
+  }
+};
+
 const createOrder = async (req, res) => {
   try {
-    const { pricedItems, totalAmount } = await buildPricedItems(req.body.items);
+    const { pricedItems, subtotalAmount } = await buildPricedItems(req.body.items);
+    const { coupon, discountAmount } = await getCouponDiscount(req.body.couponCode, subtotalAmount);
+    const totalAmount = subtotalAmount - discountAmount;
+    if (totalAmount <= 0) {
+      return res.status(400).json({ message: 'The order total must be greater than zero.' });
+    }
     const instance = getRazorpayClient();
     const razorpayOrder = await instance.orders.create({
       amount: Math.round(totalAmount * 100),
@@ -37,6 +61,9 @@ const createOrder = async (req, res) => {
       userId: req.user._id,
       razorpayOrderId: razorpayOrder.id,
       amount: Math.round(totalAmount * 100),
+      subtotalAmount,
+      discountAmount,
+      couponCode: coupon?.code,
       currency: 'INR',
       status: 'created',
       items: pricedItems
@@ -110,4 +137,4 @@ const verifyPayment = async (req, res) => {
   }
 };
 
-module.exports = { getConfig, createOrder, verifyPayment, getRazorpayClient };
+module.exports = { getConfig, getOrderQuote, createOrder, verifyPayment, getRazorpayClient };

@@ -4,6 +4,7 @@ const Product = require('../models/Product');
 const Payment = require('../models/Payment');
 const sendEmail = require('../utils/sendEmail');
 const { buildPricedItems } = require('../services/pricingService');
+const { getCouponDiscount } = require('../services/couponService');
 const { getRazorpayClient } = require('./paymentController');
 const logger = require('../utils/logger');
 
@@ -64,6 +65,9 @@ const saveOrder = async ({ user, payment, address, paymentStatus, session }) => 
       price: item.price
     })),
     totalAmount: payment.amount / 100,
+    subtotalAmount: payment.subtotalAmount ?? payment.amount / 100,
+    discountAmount: payment.discountAmount ?? 0,
+    couponCode: payment.couponCode,
     address,
     paymentId: payment.razorpayPaymentId,
     razorpayOrderId: payment.razorpayOrderId,
@@ -87,10 +91,20 @@ const addOrderItems = async (req, res) => {
         return res.status(400).json({ message: 'Test payments are disabled in production.' });
       }
 
-      const { pricedItems, totalAmount } = await buildPricedItems(req.body.items);
+      const { pricedItems, subtotalAmount } = await buildPricedItems(req.body.items);
+      const { coupon, discountAmount } = await getCouponDiscount(req.body.couponCode, subtotalAmount);
+      const totalAmount = subtotalAmount - discountAmount;
+      if (totalAmount <= 0) {
+        const error = new Error('The order total must be greater than zero.');
+        error.statusCode = 400;
+        throw error;
+      }
       payment = {
         items: pricedItems,
         amount: Math.round(totalAmount * 100),
+        subtotalAmount,
+        discountAmount,
+        couponCode: coupon?.code,
         razorpayPaymentId: paymentId,
         razorpayOrderId: undefined
       };
@@ -135,6 +149,8 @@ const addOrderItems = async (req, res) => {
         createdOrder = await saveOrder({ user: req.user, payment, address, paymentStatus, session });
 
         if (paymentStatus === 'paid') {
+          payment.subtotalAmount = payment.subtotalAmount ?? payment.amount / 100;
+          payment.discountAmount = payment.discountAmount ?? 0;
           payment.orderId = createdOrder._id;
           await payment.save({ session });
         }

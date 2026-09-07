@@ -10,13 +10,14 @@ const formatCart = (cart) => ({
     .map((item) => ({
       productId: item.productId._id,
       name: item.productId.name,
+      mrp: item.productId.mrp,
       price: item.productId.price,
       imageUrl: item.productId.imageUrl,
       qty: item.qty
     }))
 });
 
-const populateCart = (query) => query.populate('items.productId', 'name price imageUrl stock');
+const populateCart = (query) => query.populate('items.productId', 'name mrp price imageUrl stock');
 
 const getOrCreateCart = async (userId) => {
   let cart = await populateCart(Cart.findOne({ userId }));
@@ -62,7 +63,7 @@ const addCartItem = async (req, res) => {
     );
 
     if (cart) {
-      await cart.populate('items.productId', 'name price imageUrl stock');
+      await cart.populate('items.productId', 'name mrp price imageUrl stock');
       return res.json(formatCart(cart));
     }
 
@@ -71,7 +72,7 @@ const addCartItem = async (req, res) => {
       { $push: { items: { productId, qty: quantity } } },
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );
-    await newCart.populate('items.productId', 'name price imageUrl stock');
+    await newCart.populate('items.productId', 'name mrp price imageUrl stock');
     res.json(formatCart(newCart));
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -109,7 +110,7 @@ const updateCartItem = async (req, res) => {
       return res.status(404).json({ message: 'Cart item not found' });
     }
 
-    await cart.populate('items.productId', 'name price imageUrl stock');
+    await cart.populate('items.productId', 'name mrp price imageUrl stock');
     res.json(formatCart(cart));
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -129,7 +130,7 @@ const removeCartItem = async (req, res) => {
     );
     if (!cart) return res.json({ items: [] });
 
-    await cart.populate('items.productId', 'name price imageUrl stock');
+    await cart.populate('items.productId', 'name mrp price imageUrl stock');
     res.json(formatCart(cart));
   } catch (error) {
     res.status(500).json({ message: error.message });

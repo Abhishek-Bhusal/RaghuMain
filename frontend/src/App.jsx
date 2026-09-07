@@ -22,6 +22,7 @@ import AdminProducts from './admin/AdminProducts';
 import EditProduct from './admin/EditProduct';
 import AdminOrders from './admin/AdminOrders';
 import AdminUsers from './admin/AdminUsers';
+import AdminCoupons from './admin/AdminCoupons';
 import { RequireAuth, RequireAdmin } from './components/RouteGuards';
 
 function App() {
@@ -50,6 +51,7 @@ function App() {
           <Route path="/admin/edit-product/:id" element={<RequireAdmin><EditProduct /></RequireAdmin>} />
           <Route path="/admin/orders" element={<RequireAdmin><AdminOrders /></RequireAdmin>} />
           <Route path="/admin/users" element={<RequireAdmin><AdminUsers /></RequireAdmin>} />
+          <Route path="/admin/coupons" element={<RequireAdmin><AdminCoupons /></RequireAdmin>} />
         </Routes>
       </div>
       <Footer />

@@ -49,6 +49,9 @@ const Checkout = () => {
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('error');
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponLoading, setCouponLoading] = useState(false);
 
   const [address, setAddress] = useState({
     label: '',
@@ -102,6 +105,8 @@ const Checkout = () => {
   }, [user, navigate]);
 
   const totalPrice = cartItems.reduce((acc, item) => acc + item.price * item.qty, 0);
+  const payableTotal = appliedCoupon?.totalAmount ?? totalPrice;
+  const discountAmount = appliedCoupon?.discountAmount ?? 0;
   const selectedSavedAddress = savedAddresses.find((item) => item._id === selectedAddressId) || null;
   const activeAddress = addressMode === 'saved' && selectedSavedAddress ? selectedSavedAddress : address;
   const isPostalCodeValid = /^\d{6}$/.test(String(activeAddress.postalCode || ''));
@@ -195,7 +200,8 @@ const Checkout = () => {
           Authorization: `Bearer ${user.token}`
         },
         body: JSON.stringify({
-          items: cartItems.map(({ productId, qty }) => ({ productId, qty }))
+          items: cartItems.map(({ productId, qty }) => ({ productId, qty })),
+          couponCode: appliedCoupon?.couponCode || undefined
         })
       });
       const orderData = await orderRes.json();
@@ -241,7 +247,8 @@ const Checkout = () => {
                 items: cartItems,
                 totalAmount: totalPrice,
                 address: shippingAddress,
-                paymentId: response.razorpay_payment_id
+                paymentId: response.razorpay_payment_id,
+                couponCode: appliedCoupon?.couponCode || undefined
               })
             });
 
@@ -290,7 +297,8 @@ const Checkout = () => {
         items: cartItems,
         totalAmount: totalPrice,
         address: shippingAddress,
-        paymentId: 'bypass_txn_' + Date.now()
+        paymentId: 'bypass_txn_' + Date.now(),
+        couponCode: appliedCoupon?.couponCode || undefined
       })
     });
     if (saveOrderRes.ok) {
@@ -301,6 +309,49 @@ const Checkout = () => {
       setMessageType('error');
       setMessage('Order saving failed.');
     }
+  };
+
+  const applyCoupon = async () => {
+    const normalizedCode = couponCode.trim();
+    if (!normalizedCode) {
+      setMessageType('error');
+      setMessage('Enter a coupon code first.');
+      return;
+    }
+
+    setCouponLoading(true);
+    setMessage('');
+    try {
+      const res = await fetch('/api/payment/quote', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${user.token}`
+        },
+        body: JSON.stringify({
+          items: cartItems.map(({ productId, qty }) => ({ productId, qty })),
+          couponCode: normalizedCode
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Could not apply coupon.');
+      setAppliedCoupon(data);
+      setCouponCode(data.couponCode);
+      setMessageType('success');
+      setMessage(`Coupon ${data.couponCode} applied successfully.`);
+    } catch (error) {
+      setAppliedCoupon(null);
+      setMessageType('error');
+      setMessage(error.message);
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponCode('');
+    setMessage('');
   };
 
   const clearSavedCart = async () => {
@@ -463,7 +514,25 @@ const Checkout = () => {
           )}
 
           <div className="checkout-summary">
-            <h4>Total to Pay: ₹{totalPrice.toFixed(2)}</h4>
+            <div style={{ display: 'flex', gap: '10px', marginBottom: '12px' }}>
+              <input
+                type="text"
+                placeholder="Coupon code"
+                value={couponCode}
+                disabled={Boolean(appliedCoupon) || couponLoading}
+                onChange={(e) => { setCouponCode(e.target.value.toUpperCase()); setAppliedCoupon(null); }}
+                style={{ flex: 1 }}
+              />
+              {appliedCoupon ? (
+                <button type="button" className="btn" onClick={removeCoupon} style={{ background: '#3f3f46' }}>Remove</button>
+              ) : (
+                <button type="button" className="btn" onClick={applyCoupon} disabled={couponLoading}>
+                  {couponLoading ? 'Checking...' : 'Apply'}
+                </button>
+              )}
+            </div>
+            {discountAmount > 0 && <p style={{ color: '#22c55e' }}>Coupon discount: -₹{discountAmount.toFixed(2)}</p>}
+            <h4>Total to Pay: ₹{payableTotal.toFixed(2)}</h4>
             <button type="submit" className="btn" disabled={!isAddressReady || paymentLoading}>
               {paymentLoading ? 'Processing...' : 'Proceed to Payment'}
             </button>

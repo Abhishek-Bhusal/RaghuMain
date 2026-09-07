@@ -21,6 +21,7 @@ const createOrderSchema = z.object({
   address: addressSchema,
   paymentId: z.string().trim().min(1),
   paymentMethod: z.enum(['Razorpay', 'COD']).optional(),
+  couponCode: z.string().trim().max(40).optional(),
   items: z.array(orderItemSchema).min(1).max(20)
 });
 
